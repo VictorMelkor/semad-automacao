@@ -1,0 +1,65 @@
+# =========================
+# AMBIENTE VIRTUAL
+# =========================
+venv/
+.venv/
+env/
+ENV/
+
+# =========================
+# VARIÁVEIS DE AMBIENTE
+# =========================
+.env
+.env.*
+!.env.example
+
+# =========================
+# PYTHON
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# =========================
+# FERRAMENTAS / IDE
+# =========================
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# =========================
+# ARQUIVOS DE TESTE / ENTRADA
+# =========================
+entrada/*.pdf
+
+# =========================
+# ARQUIVOS GERADOS
+# =========================
+saida/
+*.html
+
+# =========================
+# ARQUIVOS AUXILIARES
+# =========================
+dados/promotorias.json
+
+# =========================
+# LOGS
+# =========================
+*.log
+logs/
+
+# =========================
+# TESTES / TEMPORÁRIOS
+# =========================
+.pytest_cache/
+.coverage
+htmlcov/
+
+# =========================
+# SISTEMA OPERACIONAL
+# =========================
+.DS_Store
+Thumbs.db
+desktop.ini
