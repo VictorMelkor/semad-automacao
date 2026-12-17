@@ -1,64 +1,68 @@
 import requests
 
-from config import OPENROUTER_API_KEY
+from config import OPENROUTER_API_KEYS
 
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
 def extract_with_openrouter(prompt: str) -> str:
-    """
-    Envia o prompt ao modelo configurado no OpenRouter e retorna sua resposta.
 
-    Este módulo realiza somente a comunicação HTTP com o OpenRouter.
-    A decisão de utilizar o OpenRouter como fallback é responsabilidade
-    do `llm_client.py`.
+    if not OPENROUTER_API_KEYS:
+        raise RuntimeError("Nenhuma chave do OpenRouter foi encontrada.")
 
-    Args:
-        prompt: Prompt contendo as instruções e o texto do processo.
+    erros = []
 
-    Returns:
-        Conteúdo textual retornado pelo modelo.
+    for indice, api_key in enumerate(OPENROUTER_API_KEYS, start=1):
 
-    Raises:
-        Exception: Se o OpenRouter retornar um código HTTP diferente de 200
-            ou se a estrutura esperada da resposta não estiver disponível.
-    """
-    response = requests.post(
-        OPENROUTER_URL,
-        headers={
-            "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-            "Content-Type": "application/json",
-            "HTTP-Referer": "http://localhost",
-            "X-Title": "semad-automacao"
-        },
-        json={
-            # Modelo utilizado como fallback. Pode ser alterado conforme
-            # a disponibilidade e configuração do provedor.
-            "model": "openai/gpt-4o-mini",
-            "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "Você é um sistema de extração estruturada. "
-                        "Responda apenas JSON."
-                    )
+        print(f"Tentando OpenRouter com a chave {indice} de {len(OPENROUTER_API_KEYS)}...")
+
+        try:
+            response = requests.post(
+                OPENROUTER_URL,
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": "http://localhost",
+                    "X-Title": "semad-automacao"
                 },
-                {
-                    "role": "user",
-                    "content": prompt
-                }
-            ],
-            "temperature": 0
-        },
-        timeout=60
+                json={
+                    "model": "openai/gpt-4o-mini",
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": "Você é um sistema de extração estruturada. Responda apenas JSON."
+                        },
+                        {
+                            "role": "user",
+                            "content": prompt
+                        }
+                    ],
+                    "temperature": 0
+                },
+                timeout=60
+            )
+
+            if response.status_code != 200:
+                erro = f"Chave {indice}: HTTP {response.status_code}: {response.text}"
+                erros.append(erro)
+
+                print(f"Falha na chave {indice}: HTTP {response.status_code}")
+                continue
+
+            data = response.json()
+            conteudo = data["choices"][0]["message"]["content"]
+
+            if not conteudo:
+                raise ValueError("Resposta vazia do OpenRouter.")
+
+            print(f"Sucesso com a chave {indice}!")
+            return conteudo
+
+        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError) as erro:
+            erros.append(f"Chave {indice}: {erro}")
+            print(f"Erro na chave {indice}: {erro}")
+
+    raise RuntimeError(
+        "Todas as quatro chaves falharam:\n" + "\n".join(erros)
     )
-
-    if response.status_code != 200:
-        raise Exception(
-            f"OpenRouter error {response.status_code}: {response.text}"
-        )
-
-    data = response.json()
-
-    return data["choices"][0]["message"]["content"]
